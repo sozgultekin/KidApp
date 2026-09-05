@@ -37,12 +37,9 @@ class _QuizScreenState extends State<QuizScreen> {
     
     setState(() {
       _isLastAnswerCorrect = isCorrect;
-      if (isCorrect) {
-        _correctAnswers++;
-      }
+      if (isCorrect) _correctAnswers++;
     });
 
-    // 1 saniye bekleyip diğer soruya geçiyoruz
     Future.delayed(const Duration(seconds: 1), () {
       if (mounted) {
         if (_currentQuestionIndex < _questions.length - 1) {
@@ -62,34 +59,65 @@ class _QuizScreenState extends State<QuizScreen> {
 
     showDialog(
       context: context,
-      barrierDismissible: false, // Kullanıcının dışarı tıklayıp kapatmasını engeller
+      barrierDismissible: false,
       builder: (context) {
         return AlertDialog(
-          title: Text(passed ? 'Tebrikler!' : 'Tekrar Dene'),
-          content: Text(
-            passed 
-              ? 'Tüm soruları doğru bildin! Uygulamadan çıkabilirsin.' 
-              : '$_correctAnswers / ${_questions.length} doğru yaptın. Uygulamadan çıkmak için hepsini doğru bilmelisin.',
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            passed ? 'Tebrikler! 🎉' : 'Tekrar Dene 😢',
+            style: TextStyle(
+              color: passed ? Colors.green : Colors.red,
+              fontWeight: FontWeight.bold,
+              fontSize: 28,
+            ),
+            textAlign: TextAlign.center,
           ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                passed ? Icons.emoji_events : Icons.refresh,
+                size: 80,
+                color: passed ? Colors.amber : Colors.orange,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                passed 
+                  ? 'Tüm soruları doğru bildin! Uygulamadan çıkabilirsin.' 
+                  : '$_correctAnswers / ${_questions.length} doğru yaptın. Uygulamadan çıkmak için hepsini doğru bilmelisin.',
+                style: const TextStyle(fontSize: 20),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+          actionsAlignment: MainAxisAlignment.center,
           actions: [
             if (!passed)
-              TextButton(
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                ),
                 onPressed: () {
-                  // Başa dön ve tekrar okusun/çözsün
-                  Navigator.pop(context); // Dialogu kapat
-                  Navigator.pop(context); // Ana ekrana veya okumaya geri at
+                  Navigator.pop(context);
+                  Navigator.pop(context);
                 },
-                child: const Text('Başa Dön'),
+                icon: const Icon(Icons.menu_book),
+                label: const Text('Kitaba Dön', style: TextStyle(fontSize: 18)),
               ),
             if (passed)
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                onPressed: () {
-                  // Başarılı! Uygulamayı kapat veya kilit mekanizmasını serbest bırak.
-                  // Şimdilik SystemNavigator ile uygulamadan çıkış yapıyoruz.
-                  SystemNavigator.pop();
-                },
-                child: const Text('Çıkış Yap'),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                ),
+                onPressed: () => SystemNavigator.pop(),
+                icon: const Icon(Icons.exit_to_app),
+                label: const Text('Çıkış Yap', style: TextStyle(fontSize: 18)),
               )
           ],
         );
@@ -99,27 +127,34 @@ class _QuizScreenState extends State<QuizScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Sınav anında geri tuşunu tamamen engelliyoruz
     return PopScope(
       canPop: false,
       child: Scaffold(
+        backgroundColor: const Color(0xFFF3E5F5), // Soft mor arka plan
         appBar: AppBar(
-          title: const Text('Soruları Yanıtla'),
+          title: const Text('Soruları Yanıtla 🧠', style: TextStyle(fontWeight: FontWeight.bold)),
+          backgroundColor: const Color(0xFFAB47BC),
+          foregroundColor: Colors.white,
           automaticallyImplyLeading: false,
+          elevation: 0,
+          centerTitle: true,
         ),
         body: _isLoading
-            ? const Center(
+            ? Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 16),
-                    Text('Yapay Zeka soruları hazırlıyor...'),
+                    const CircularProgressIndicator(color: Color(0xFFAB47BC)),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Yapay Zeka soruları hazırlıyor... 🤖',
+                      style: TextStyle(fontSize: 20, color: Colors.purple.shade700, fontWeight: FontWeight.bold),
+                    ),
                   ],
                 ),
               )
             : _questions.isEmpty
-                ? const Center(child: Text('Soru üretilemedi.'))
+                ? const Center(child: Text('Soru üretilemedi.', style: TextStyle(fontSize: 20)))
                 : _buildQuizBody(),
       ),
     );
@@ -128,50 +163,112 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget _buildQuizBody() {
     final question = _questions[_currentQuestionIndex];
 
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Soru ${_currentQuestionIndex + 1} / ${_questions.length}',
-            style: const TextStyle(fontSize: 18, color: Colors.grey),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            question.text,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 32),
-          ...List.generate(question.options.length, (index) {
-            Color buttonColor = Colors.white;
-            if (_isLastAnswerCorrect != null) {
-              if (index == question.correctOptionIndex) {
-                buttonColor = Colors.green.shade100; // Doğru cevap
-              } else if (index != question.correctOptionIndex && _isLastAnswerCorrect == false) {
-                buttonColor = Colors.red.shade100; // Yanlış seçilen
-              }
-            }
-
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12.0),
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: buttonColor,
-                  padding: const EdgeInsets.all(16),
-                  alignment: Alignment.centerLeft,
-                ),
-                onPressed: _isLastAnswerCorrect == null 
-                  ? () => _answerQuestion(index) 
-                  : null,
-                child: Text(
-                  question.options[index],
-                  style: const TextStyle(fontSize: 18, color: Colors.black87),
-                ),
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // İlerleme Noktaları (Dots)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(_questions.length, (index) {
+                return Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: 15,
+                  height: 15,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: index <= _currentQuestionIndex ? const Color(0xFFAB47BC) : Colors.grey.shade300,
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 30),
+            
+            // Soru Kartı
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 5),
+                  )
+                ],
               ),
-            );
-          }),
-        ],
+              child: Text(
+                question.text,
+                style: const TextStyle(
+                  fontSize: 24, 
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF4A148C),
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 30),
+            
+            // Şıklar
+            Expanded(
+              child: ListView.builder(
+                itemCount: question.options.length,
+                itemBuilder: (context, index) {
+                  Color buttonColor = Colors.white;
+                  Color textColor = Colors.black87;
+                  IconData? resultIcon;
+
+                  if (_isLastAnswerCorrect != null) {
+                    if (index == question.correctOptionIndex) {
+                      buttonColor = const Color(0xFF81C784); // Doğru (Yeşil)
+                      textColor = Colors.white;
+                      resultIcon = Icons.check_circle;
+                    } else if (index != question.correctOptionIndex && _isLastAnswerCorrect == false) {
+                      buttonColor = const Color(0xFFE57373); // Yanlış (Kırmızı)
+                      textColor = Colors.white;
+                      resultIcon = Icons.cancel;
+                    }
+                  }
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16.0),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: buttonColor,
+                          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          elevation: 3,
+                        ),
+                        onPressed: _isLastAnswerCorrect == null 
+                          ? () => _answerQuestion(index) 
+                          : null,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                question.options[index],
+                                style: TextStyle(fontSize: 20, color: textColor, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            if (resultIcon != null && (_isLastAnswerCorrect == true ? index == question.correctOptionIndex : true))
+                              Icon(resultIcon, color: Colors.white, size: 28),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
