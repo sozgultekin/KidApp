@@ -20,7 +20,7 @@ class PdfService {
               mainAxisAlignment: pw.MainAxisAlignment.center,
               children: [
                 pw.Text(
-                  'Ekin Smart City Technology',
+                  'Özel Koleksiyon',
                   style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#e30613')),
                 ),
                 pw.SizedBox(height: 24),

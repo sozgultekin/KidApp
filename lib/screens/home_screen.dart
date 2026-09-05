@@ -44,7 +44,7 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Ekin Smart City Photobook',
+          'Benim Fotokitabım',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
